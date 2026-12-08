@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha refeição livre</title>
+<meta name="description" content="Monte sua refeição livre dentro do limite combinado com seu nutricionista.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínica e acolhedora; o paciente decide, a conta é feita por ele.
+   IDEA: o rótulo de "Informação nutricional" — caixa preta com réguas grossas.
+   PICTURE: o medidor de quanto ainda cabe, fixo no topo.
+   COLOUR/TYPE: branco, tinta quase preta, vermelho tomate de acento; Archivo condensado nos números.
+   LAYOUT: uma coluna de celular: medidor, meu pedido, escolher. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#16181a,#eceae6);--mut:light-dark(#5d6166,#a3a6aa);--line:light-dark(#16181a,#eceae6);--soft:light-dark(#f3f2ef,#1d1f21);--acc:light-dark(#d23f22,#ff6a4a);--ok:light-dark(#1f6f4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* escolha do botão: atributo próprio, cores explícitas, vence o tema do visualizador */
+:root:root[data-mode=light]{color-scheme:light;--bg:#ffffff;--ink:#16181a;--mut:#5d6166;--line:#16181a;--soft:#f3f2ef;--acc:#d23f22;--ok:#1f6f4a}
+:root:root[data-mode=dark]{color-scheme:dark;--bg:#121314;--ink:#eceae6;--mut:#a3a6aa;--line:#eceae6;--soft:#1d1f21;--acc:#ff6a4a;--ok:#5fd39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 8px;font-stretch:75%;font-weight:800;text-wrap:balance}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px;font-stretch:80%;font-weight:800}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
+#themeBtn{flex:none;display:inline-flex;align-items:center;gap:8px}
+#themeBtn::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--ink);box-shadow:inset -5px -2px 0 0 var(--bg)}
+p{margin:0 0 12px}.mut{color:var(--mut)}.sm{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:24px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+label{display:block;font-size:14px;font-weight:600}
+label small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;margin-top:4px;padding:10px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}button.lnk{border:0;padding:6px 8px;min-height:36px;text-decoration:underline;font-weight:600}
+/* modo paciente */
+.narrow{max-width:680px;margin:0 auto}
+.prev{background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px}
+.prev button{border-color:var(--bg);background:var(--ink);color:var(--bg);min-height:36px;padding:4px 12px}
+.meter{border:3px solid var(--line);padding:14px 16px;margin:14px 0 0;position:sticky;top:0;background:var(--bg);z-index:2}
+.meter .n{font-size:clamp(40px,11vw,64px);font-weight:800;font-stretch:65%;line-height:.95;white-space:nowrap}
+.meter.over .n{color:var(--acc)}
+.mtrack{height:14px;background:var(--soft);margin:10px 0 6px;position:relative;overflow:hidden}
+.mfill{height:100%;background:var(--ink);transition:width .3s ease}.meter.over .mfill{background:var(--acc)}
+@media(prefers-reduced-motion:reduce){.mfill{transition:none}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:10px}
+.chips button{flex:none;min-height:40px;border-radius:99px;font-weight:600;padding:6px 14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;margin:4px 0 10px}.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--ink)}
+.res li,.mine li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.res .k,.mine .k{font-weight:800;white-space:nowrap;text-align:right}
+.res li.no .k{color:var(--acc)}
+.plus{width:44px;height:44px;padding:0;font-size:22px;line-height:1;border-radius:50%}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font-size:18px;line-height:1}
+.swap{background:var(--soft);border-left:4px solid var(--acc);padding:12px 14px;margin:12px 0}
+.swap button{min-height:40px;margin:6px 6px 0 0;font-weight:600;font-size:14px;text-align:left}
+.list{list-style:none;margin:0;padding:0}
+.lnk{border:0;padding:6px 8px;min-height:36px;text-decoration:underline;font-weight:600}
+.gate{border:3px solid var(--line);padding:16px;margin-top:16px}
+.send{border:3px solid var(--line);padding:14px 16px;margin-top:20px}
+.send textarea{min-height:72px;line-height:1.45;resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.btnl{display:inline-flex;align-items:center;justify-content:center;font-weight:700;min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+.btnl.pri{background:var(--ink);color:var(--bg)}
+.prevw{white-space:pre-wrap;background:var(--soft);padding:10px 12px;font-size:14px;margin:10px 0 0}
+</style></head>
+<body>
+<main class="band"><div class="narrow">
+<div class="head"><h1>Minha refeição livre</h1><button id="themeBtn" type="button" aria-pressed="false">Modo noturno</button></div>
+<div id="gate" class="gate" hidden><b>Abra pelo link do seu nutricionista.</b><p class="mut" style="margin:6px 0 0">Esta tela usa o limite de calorias combinado na consulta. Use o QR code ou o link do PDF que você recebeu.</p></div>
+<div id="pac" hidden>
+<p>Seu limite combinado é de <b id="pcLim">–</b> por refeição livre. Escolha o que tiver vontade: a conta é feita aqui, e você vê na hora quanto ainda cabe.</p>
+<div class="meter" id="meter" aria-live="polite">
+<div class="sm" id="mLbl">Ainda cabem</div>
+<div class="n" id="mN">–</div>
+<div class="mtrack"><div class="mfill" id="mFill"></div></div>
+<div class="sm mut" id="mSub">–</div>
+</div>
+<h2 style="margin-top:24px">Meu pedido</h2>
+<ul class="list mine" id="pcCart"></ul>
+<p class="mut sm" id="pcEmpty">Toque no + dos itens abaixo para montar o pedido.</p>
+<div id="pcSwap"></div>
+<p class="sm" id="pcOver"></p>
+<button class="lnk" id="pcClear" type="button">Começar de novo</button>
+<section class="send" id="send" hidden>
+<h2>Enviar ao meu nutricionista</h2>
+<p class="sm mut" style="margin:0 0 8px">Depois de comer, mande o pedido. Ajuda nas próximas consultas, e não é cobrança.</p>
+<label for="nota">Quer contar algo? <small>opcional: fome, se dividiu, como se sentiu</small><textarea id="nota" maxlength="400" placeholder="Ex.: dividi a batata com meu filho"></textarea></label>
+<div class="prevw" id="wPrev"></div>
+<div class="btns"><a class="btnl pri" id="waBtn" href="https://wa.me/" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><button type="button" id="cpBtn">Copiar texto</button></div>
+<p class="sm" id="sMsg" role="status" style="margin:8px 0 0"></p>
+</section>
+<h2 style="margin-top:24px">Escolher</h2>
+<label for="pq">Buscar<input id="pq" type="search" placeholder="Ex.: pizza, Big Mac, açaí, Habib's"></label>
+<div class="chips" id="chips" role="group" aria-label="Tipo de comida"></div>
+<label class="chk" for="fit"><input id="fit" type="checkbox"> Mostrar só o que cabe no que falta</label>
+<ul class="list res" id="pcRes"></ul>
+<p class="sm mut" id="pcMore"></p>
+</div>
+<p class="sm mut" style="margin-top:20px">Valores de referência, com fonte: tabelas oficiais das marcas, TACO (NEPA/UNICAMP), TBCA (USP/FoRC) e FatSecret. O preparo no restaurante pode variar. Dúvidas, fale com seu nutricionista.</p>
+</div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=0)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const root=document.documentElement;
+const isDark=()=>{if(root.dataset.mode)return root.dataset.mode==='dark';const m=getComputedStyle(document.body).backgroundColor.match(/\d+/g);return m?(+m[0]+ +m[1]+ +m[2])<384:false};
+function paintTheme(){const d=isDark();$('#themeBtn').textContent=d?'Fundo branco':'Modo noturno';$('#themeBtn').setAttribute('aria-pressed',String(d))}
+const savedTheme=store.get('rl_theme',null);if(savedTheme==='dark'||savedTheme==='light')root.dataset.mode=savedTheme;
+paintTheme();
+$('#themeBtn').addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.mode=t;store.set('rl_theme',t);paintTheme()});
+new MutationObserver(paintTheme).observe(root,{attributes:true,attributeFilter:['data-theme','class','style']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme)}catch{}
+addEventListener('load',paintTheme);setTimeout(paintTheme,400);
+/* ---- referências conferidas (consulta em 07/12/2026) ---- */
+const DT='07/12/2026';
+const MC='https://www.mcdonalds.com.br/cardapio/';
+const BKU='https://bk-media.burgerking.com.br/Tabela-nutricional-BK-22_07_2026.pdf';
+const SWU='https://sbw-cms.zamp.com.br/Tabela_Nutricional_15_05_2026_a7b1fe9dee/Tabela_Nutricional_15_05_2026_a7b1fe9dee.pdf';
+const mc=(id,nome,kcal,path,porcao='1 unidade')=>({id:'mc-'+id,nome,marca:"McDonald's",porcao,kcal,fonte:"McDonald's Brasil (site oficial)",url:MC+path,tipo:'oficial',data:DT});
+const bk=(id,nome,porcao,kcal,nota='')=>({id:'bk-'+id,nome,marca:'Burger King',porcao,kcal,fonte:'Burger King Brasil, tabela oficial de 22/07/2026',url:BKU,tipo:'oficial',data:DT,nota});
+const sw=(id,nome,porcao,kcal,nota='')=>({id:'sw-'+id,nome,marca:'Subway',porcao,kcal,fonte:'Subway Brasil, tabela oficial de 15/05/2026',url:SWU,tipo:'oficial',data:DT,nota});
+const taco=(id,nome,num,kcal,porcao='100 g')=>({id:'taco-'+id,nome,marca:'TACO (genérico)',porcao,kcal,fonte:'TACO 4ª ed., NEPA/UNICAMP 2011, item nº '+num,url:'',tipo:'taco',data:DT});
+const fs=(id,nome,marca,porcao,kcal,url,nota='')=>({id,nome,marca,porcao,kcal,fonte:'FatSecret Brasil',url,tipo:'base',data:DT,nota});
+const BASE=[
+  mc('big-mac','Big Mac',524,'sanduiches-de-carne-bovina/big-mac'),
+  mc('quarterao','Quarterão com Queijo',566,'sanduiches-de-carne-bovina/quarterao-com-queijo'),
+  mc('duplo-quarterao','Duplo Quarterão',836,'sanduiches-de-carne-bovina/duplo-quarterao'),
+  mc('cheddar-mcmelt','Cheddar McMelt',509,'sanduiches-de-carne-bovina/cheddar-mcmelt'),
+  mc('cheeseburger','Cheeseburger',291,'sanduiches-de-carne-bovina/cheeseburger'),
+  mc('duplo-cheeseburger','Duplo Cheeseburger',428,'sanduiches-de-carne-bovina/duplo-cheeseburger'),
+  mc('mcchicken','McChicken',403,'sanduiches-de-frango/mcchicken'),
+  mc('mccrispy-deluxe','McCrispy Chicken Deluxe',593,'sanduiches-de-frango/mccrispy-chicken-deluxe'),
+  mc('batata-p','Batata P',171,'acompanhamentos/batata-p','1 porção pequena'),
+  mc('fritas-media','McFritas Média',295,'acompanhamentos/mcfritas-media','1 porção média'),
+  mc('fritas-grande','McFritas Grande',422,'acompanhamentos/mcfritas-grande','1 porção grande'),
+  mc('nuggets-4','Chicken McNuggets 4 unidades',155,'acompanhamentos/chicken-mcnuggets-4-unidades','4 unidades'),
+  mc('nuggets-6','Chicken McNuggets 6 unidades',232,'acompanhamentos/chicken-mcnuggets-6-unidades','6 unidades'),
+  mc('nuggets-10','Chicken McNuggets 10 unidades',387,'acompanhamentos/chicken-mcnuggets-10-unidades','10 unidades'),
+  mc('coca-300','Coca-Cola 300 mL',125,'bebidas-frias/coca-cola-300ml','300 mL'),
+  mc('coca-400','Coca-Cola 400 mL',168,'bebidas-frias/coca-cola-400ml','400 mL'),
+  mc('coca-500','Coca-Cola 500 mL',209,'bebidas-frias/coca-cola-500ml','500 mL'),
+  mc('sundae-choc','Sundae de chocolate',322,'sobremesas/sundae-chocolate'),
+  mc('casquinha-baunilha','Casquinha de baunilha',170,'sobremesas/casquinha-baunilha'),
+  mc('mcflurry-mms','McFlurry M&M\'s chocolate',502,'sobremesas/mcflurry-mms-chocolate'),
+  mc('mcflurry-ovomaltine','McFlurry Ovomaltine Rocks chocolate',431,'sobremesas/mcflurry-ovomaltine-rocks-chocolate'),
+  mc('torta-maca','Torta de maçã',154,'sobremesas/torta-de-maca'),
+  bk('whopper','Whopper','1 unidade (325 g)',717),
+  bk('whopper-duplo','Whopper Duplo','1 unidade (405 g)',962),
+  bk('whopper-jr','Whopper Jr.','1 unidade (179 g)',388),
+  bk('whopper-rodeio','Whopper Rodeio','1 unidade (352 g)',901),
+  bk('big-king','Big King','1 unidade (266 g)',739),
+  bk('cheeseburger','Cheeseburger','1 unidade (130 g)',308),
+  bk('cheeseburger-duplo','Cheeseburger Duplo','1 unidade (178 g)',455),
+  bk('chicken-crispy','BK Chicken Crispy','1 unidade (200 g)',501),
+  bk('chicken-jr','Chicken Jr.','1 unidade (137 g)',385),
+  bk('batata-p','Batata frita pequena','1 porção (78 g)',179),
+  bk('batata-m','Batata frita média','1 porção (112 g)',258),
+  bk('batata-g','Batata frita grande','1 porção (142 g)',327),
+  bk('chicken-6','BK Chicken 6 unidades','6 unidades (111 g)',223),
+  bk('coca-200','Coca-Cola','200 mL',85,'A tabela traz o valor por 200 mL; ajuste a quantidade ao copo'),
+  bk('sundae-choc','Sundae de chocolate','1 unidade (163 g)',336),
+  bk('casquinha-baunilha','Casquinha de baunilha','1 unidade (127 g)',223),
+  bk('shake-morango','Shake de morango','1 unidade (318 g)',493),
+  sw('teriyaki-proteico','Frango Teriyaki Proteico (sub pronto)','1 sanduíche (307 g)',487),
+  sw('supremo-frango-bacon','Supremo Frango & Bacon (sub pronto)','1 sanduíche (325 g)',475),
+  sw('epic-frango-bbq','Epic Frango Barbecue Bacon (sub pronto)','1 sanduíche (291 g)',575),
+  sw('pao-italiano','Pão italiano branco','porção da tabela (85 g)',254,'Monte o sanduíche somando pão + proteína + queijo + molho'),
+  sw('pao-integral','Pão integral','porção da tabela (100 g)',225,'Monte o sanduíche somando pão + proteína + queijo + molho'),
+  sw('pao-3queijos','Pão 3 queijos','porção da tabela (89 g)',273,'Monte o sanduíche somando pão + proteína + queijo + molho'),
+  sw('frango-teriyaki','Recheio frango teriyaki','75 g',100),
+  sw('frango-defumado','Recheio frango defumado com cream cheese','70 g',151),
+  sw('steak','Recheio steak churrasco','64 g',147),
+  sw('frango-empanado','Recheio frango empanado','78 g',209),
+  sw('cheddar-cremoso','Cheddar cremoso','74 g',159),
+  sw('queijo-cheddar','Queijo cheddar fatiado (2 fatias)','11 g',40),
+  sw('maionese','Maionese','9 g',26),
+  sw('cookie-gotas','Cookie gotas de chocolate','1 unidade (45 g)',207),
+  sw('batata-rustica','Batata rústica com ervas finas','84 g',93),
+  fs('madero-cheeseburger','Cheeseburger','Madero','1 hambúrguer',686,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/madero/cheeseburger/1-hamb%C3%BArguer','Tabela oficial indisponível: o link do site do Madero retorna erro 404'),
+  fs('madero-cheeseburger-classico','Cheeseburger Clássico','Madero','1 unidade',531,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/madero/cheeseburger-cl%C3%A1ssico/1-unidade','Tabela oficial indisponível: o link do site do Madero retorna erro 404'),
+  fs('madero-cheeseburger-fit','Cheeseburger Madero Fit','Madero','1 sanduíche',437,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/madero/cheeseburger-madero-fit/1-sandu%C3%ADche','Tabela oficial indisponível: o link do site do Madero retorna erro 404'),
+  fs('sushi-generico','Sushi (peça)','Genérico','1 unidade',37,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/gen%C3%A9rico/sushi','Não consta na TACO 2011'),
+  fs('sushi-uramaki','Uramaki','Genérico','1 unidade',34,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/gen%C3%A9rico/uramaki','Não consta na TACO 2011; versões com cream cheese são mais calóricas'),
+  fs('sushi-niguiri-atum','Niguiri de atum','Sushiaki','1 unidade (38 g)',60,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/sushiaki/niguiri-de-atum/1-unidade'),
+  fs('sushi-niguiri-camarao','Niguiri de camarão','Sushiaki','1 unidade (30 g)',65,'https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/sushiaki/niguiri-de-camar%C3%A3o/1-unidade'),
+  taco('pastel-carne','Pastel de carne, frito',56,388),
+  taco('pastel-queijo','Pastel de queijo, frito',58,422),
+  taco('quibe-frito','Quibe, frito',442,254),
+  taco('pao-frances','Pão francês',53,300),
+  taco('feijoada','Feijoada',540,117),
+  taco('estrogonofe-carne','Estrogonofe de carne',537,173),
+  taco('yakisoba','Yakisoba',556,113),
+  taco('maionese','Maionese tradicional com ovos',524,302),
+  taco('chocolate-leite','Chocolate ao leite',495,540),
+  taco('refri-cola','Refrigerante tipo cola',480,34,'100 g (≈100 mL)'),
+  taco('refri-guarana','Refrigerante tipo guaraná',481,39,'100 g (≈100 mL)'),
+  taco('cerveja','Cerveja pilsen',474,41,'100 g (≈100 mL)')
+];
+/*NOVOS-INICIO*/
+// ---- Novos itens (lote 3) ----
+const HBU='https://www.habibs.com.br/storage/pdf/tb_nutri.pdf';
+const hb=(id,nome,porcao,kcal,nota='')=>({id:'hb-'+id,nome,marca:"Habib's",porcao,kcal,fonte:"Habib's, tabela oficial de agosto/2026",url:HBU,tipo:'oficial',data:DT,nota});
+const GFU='https://www.giraffas.com.br/documentos/Tabela_Nutricional_A3_26.pdf';
+const gf=(id,nome,porcao,kcal,nota='')=>({id:'gf-'+id,nome,marca:'Giraffas',porcao,kcal,fonte:'Giraffas, tabela oficial de março/2026',url:GFU,tipo:'oficial',data:DT,nota});
+const BBU='https://bobs.com.br/cardapio/';
+const bb=(id,nome,porcao,kcal,path,nota='')=>({id:'bb-'+id,nome,marca:"Bob's",porcao,kcal,fonte:"Bob's Brasil, tabela oficial do site (07/2025)",url:BBU+path,tipo:'oficial',data:DT,nota});
+const PHU='https://enterprise.hanzo.com.br/pizzahut/nutri/tabela_v1.pdf';
+const ph=(id,nome,porcao,kcal,nota='')=>({id:'ph-'+id,nome,marca:'Pizza Hut',porcao,kcal,fonte:'Pizza Hut Brasil, tabela oficial do site',url:PHU,tipo:'oficial',data:DT,nota});
+const kf=(id,nome,porcao,kcal,nota='')=>({id:'kfc-'+id,nome,marca:'KFC',porcao,kcal,fonte:'KFC Brasil, informação nutricional oficial do site',url:'https://www.kfc.com.br/nutritional-information',tipo:'oficial',data:DT,nota});
+const cq=(id,nome,porcao,kcal,nota='')=>({id:'cq-'+id,nome,marca:'Chiquinho Sorvetes',porcao,kcal,fonte:'Chiquinho Sorvetes, tabela oficial de setembro/2026',url:'https://chiquinho.com.br/wp-content/uploads/2026/09/chiquinho_tabela_nutricional_setembro_2026.pdf',tipo:'oficial',data:DT,nota:nota||'A tabela não informa o peso; o sorvete é pesado manualmente e pode variar.'});
+const TBP={'2':'29f77eef60bd08b8a4449791302c012e939','5':'f7dd800584c145241768d2bb2651efd9859','6':'ad80d847180dff2216ee5efdb394449b449'};
+const tb=(id,nome,porcao,kcal,f)=>({id:'tb-'+id,nome,marca:'Taco Bell',porcao,kcal,fonte:'Taco Bell Brasil, tabela oficial de 2025',url:'https://tacobell.alphacode.com.br/uploads/'+TBP[f]+'.pdf',tipo:'oficial',data:DT,nota:''});
+const FSU='https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/';
+const fz=(id,nome,marca,porcao,kcal,path,nota='')=>({id:'fs-'+id,nome,marca,porcao,kcal,fonte:'FatSecret Brasil',url:FSU+path,tipo:'base',data:DT,nota});
+const UN='Valor da unidade calculado a partir da tabela oficial, que informa por 100 g e a fração da unidade';
+const PROT='A tabela oficial informa apenas a proteína do prato, sem acompanhamentos';
+
+const NOVOS=[
+// TACO: doces e biscoitos
+taco('choc-meio-amargo','Chocolate meio amargo',498,475),
+taco('choc-castanha','Chocolate ao leite com castanha-do-pará',496,559),
+taco('cocada','Cocada branca',499,449),
+taco('doce-leite','Doce de leite cremoso',501,306),
+taco('doce-abobora','Doce de abóbora cremoso',500,199),
+taco('maria-mole','Maria mole',504,301),
+taco('marmelada','Marmelada',506,257),
+taco('quindim','Quindim',509,411),
+taco('rapadura','Rapadura',510,352),
+taco('mel','Mel',507,309),
+taco('pipoca','Pipoca com óleo de soja, sem sal',61,448),
+taco('bisc-rech-choc','Biscoito recheado de chocolate',9,472),
+taco('bisc-rech-mor','Biscoito recheado de morango',10,471),
+taco('wafer-choc','Biscoito wafer de chocolate',11,502),
+taco('bisc-maisena','Biscoito maisena',8,443),
+taco('bolo-choc','Bolo pronto de chocolate',16,410),
+taco('bolo-coco','Bolo pronto de coco',17,333),
+taco('bolo-milho','Bolo pronto de milho',18,311),
+// FatSecret: doces e sobremesas
+// TBCA (Tabela Brasileira de Composição de Alimentos, USP/FoRC, v. 7.x, consultada em 07/12/2026), valores em medida caseira
+...(()=>{const B=(cod,nome,porcao,kcal,p100,nota='')=>({id:'tbca-'+cod.toLowerCase(),nome,marca:'TBCA (genérico)',porcao,kcal,fonte:'TBCA (USP/FoRC), código '+cod+' ('+p100+' kcal/100 g)',url:'https://www.tbca.net.br/base-dados/composicao_alimentos.php',tipo:'tbca',data:DT,nota:nota||'Busque o código '+cod+' no site da TBCA'});return [
+B('BRC0225A','Pizza de muçarela','1 fatia média (90 g)',257,286),
+B('BRC0685A','Pizza marguerita','1 fatia média (90 g)',225,251),
+B('BRC0429A','Pizza portuguesa','1 fatia média (90 g)',226,252),
+B('BRC0686A','Pizza de pepperoni','1 fatia média (90 g)',300,334),
+B('BRC0425A','Pizza de calabresa','1 fatia média (90 g)',267,297),
+B('BRC0682A','Pizza quatro queijos','1 fatia média (90 g)',276,307),
+B('BRC0678A','Pizza de frango com requeijão','1 fatia média (90 g)',260,289),
+B('BRC0689A','Pizza doce de brigadeiro com morango','1 fatia média (90 g)',253,282),
+B('BRC0691A','Pizza doce de banana com leite condensado','1 fatia média (90 g)',255,284),
+B('BRC0190K','Brigadeiro (chocolate ao leite)','1 unidade (25 g)',96,387),
+B('BRC0191K','Beijinho','1 unidade (25 g)',87,350),
+B('BRC1016A','Brownie de chocolate meio amargo','1 pedaço médio (50 g)',256,512),
+B('BRC0227K','Pudim de leite','1 fatia média (80 g)',176,220),
+B('BRC0919A','Churros de doce de leite','1 unidade média (90 g)',370,412),
+B('BRC0918A','Churros de brigadeiro','1 unidade média (90 g)',373,414),
+B('BRC0120K','Petit gâteau (só o bolinho)','1 unidade (40 g)',178,446),
+B('BRC0121K','Petit gâteau com sorvete e calda','1 porção (80 g)',234,293),
+B('BRC0065K','Mousse de maracujá (de mistura pronta)','1 colher de sopa cheia (30 g)',45,150),
+B('BRC0063K','Mousse de chocolate (de mistura pronta)','1 colher de sopa cheia (30 g)',49,165),
+B('BRC0035K','Torta mousse de limão','1 fatia média (50 g)',103,206),
+B('BRC0461A','Bolo de cenoura simples','1 fatia média (50 g)',184,369),
+B('BRC0822A','Bolo de cenoura com cobertura de chocolate','1 fatia média (50 g)',183,366),
+B('BRC0202A','Sonho recheado de creme','1 unidade média (50 g)',171,344),
+B('BRC0198A','Rosquinha doce frita com açúcar e canela','1 unidade média (30 g)',113,379),
+B('BRC0081K','Paçoca de amendoim','1 unidade média (30 g)',148,494),
+B('BRC0158K','Trufa de chocolate','1 unidade média (50 g)',246,494),
+B('BRC0832A','Pipoca doce (feita em casa)','100 g',428,428),
+B('BRC0099K','Sundae','1 porção média (60 g)',98,164),
+B('BRC0193K','Sorvete na casquinha','1 unidade média (80 g)',177,222),
+B('BRC0141K','Sorvete de massa','1 porção média (50 g)',104,210,'Dado importado pela TBCA; código BRC0141K'),
+B('BRC0138K','Picolé de fruta','1 unidade média (65 g)',52,81,'Dado importado pela TBCA; código BRC0138K'),
+B('BRC0144H','Milk-shake de baunilha com calda de chocolate','1 copo de 240 mL',271,113),
+B('BRC0095C','Açaí (polpa com xarope de guaraná, sem complementos)','1 copo de 240 mL',283,118),
+B('BRC1173A','Temaki','1 unidade média (90 g)',148,165),
+B('BRC0306E','Sushi Califórnia','1 peça (30 g)',42,140),
+B('BRC0305E','Hossomaki de salmão grelhado com cream cheese','1 peça (30 g)',50,167),
+B('BRC0304E','Hot Filadélfia (hot roll)','1 peça (30 g)',84,282),
+B('BRC1207A','Sushi de salmão cru com pepino e manga','1 peça (30 g)',35,117),
+B('BRC0627A','Rolinho primavera frito','1 unidade média (60 g)',178,297),
+B('BRC0876A','Guioza caseiro','1 unidade média (60 g)',134,224),
+B('BRC0100F','Coxinha de frango frita','1 unidade média (50 g)',136,273),
+B('BRC0167A','Pastel de queijo frito','1 unidade média (110 g)',472,430),
+B('BRC0166A','Pastel de carne frito','1 unidade média (110 g)',434,395),
+];})(),
+fz('pipoca-doce','Pipoca doce','Fritop (industrializada)','25 g (1½ xícara)',98,'fritop/pipoca-doce/1-por%C3%A7%C3%A3o'),
+fz('pipoca-caramel','Pipoca caramelizada','Guimarães (industrializada)','100 g',374,'guimar%C3%A3es/pipoca-caramelizada/100g'),
+fz('beijinho','Beijinho','Sodiê','14 g (1 unidade)',58,'sodi%C3%AA/beijinho/1-unidade'),
+fz('torta-holand','Torta holandesa','Genérico','1 fatia',225,'gen%C3%A9rico/torta-holandesa'),
+fz('donut','Donut coberto com chocolate','Genérico','1 unidade',133,'gen%C3%A9rico/donuts-cobertos-com-chocolate'),
+fz('pacoca','Paçoca','Santa Helena','15 g (1 unidade)',76,'santa-helena/pa%C3%A7oca/1-unidade'),
+fz('pe-moleque','Pé de moleque','Yoki','17 g (1 unidade)',79,'yoki/p%C3%A9-de-moleque/1-unidade'),
+fz('alfajor','Alfajor de doce de leite','Havanna','40 g (1 unidade)',168,'havanna/alfajor-de-doce-de-leite-(40g)/1-unidade'),
+fz('sonho-valsa','Bombom Sonho de Valsa','Lacta','22 g (1 bombom)',105,'lacta/bombom-sonho-de-valsa/1-bombom'),
+fz('ouro-branco','Bombom Ouro Branco','Lacta','20 g (1 bombom)',104,'lacta/bombom-ouro-branco/1-bombom'),
+fz('serenata','Bombom Serenata de Amor','Garoto','17 g (1 bombom)',86,'garoto/bombom-serenata-de-amor/1-bombom'),
+fz('kitkat','Kit Kat','Nestlé','42 g (1 unidade)',227,'nestl%C3%A9/kit-kat/1-barra'),
+fz('bis','Bis','Lacta','6 g (1 unidade)',32,'lacta/bis/1-unidade'),
+fz('choc-branco','Chocolate branco','Garoto','25 g',140,'garoto/chocolate-branco/4-pedacinhos'),
+// FatSecret: sorvetes
+fz('sorv-choc-kibon','Sorvete de chocolate','Kibon','60 g (1 bola)',101,'kibon/sorvete-de-chocolate/1-bola'),
+fz('sorv-creme-kibon','Sorvete de creme','Kibon','60 g (1 bola)',95,'kibon/sorvete-de-creme/1-bola'),
+fz('sorv-napol-kibon','Sorvete napolitano','Kibon','60 g (1 bola)',102,'kibon/sorvete-napolitano/1-bola'),
+fz('sorv-creme-nestle','Sorvete de creme tradicional','Nestlé','60 g (1 bola)',103,'nestl%C3%A9/sorvete-de-creme-tradicional/1-bola'),
+// FatSecret: sushis variados
+fz('sashimi-salmao','Sashimi de salmão','Genérico','1 fatia',41,'gen%C3%A9rico/sashimi-de-salm%C3%A3o'),
+fz('sushi-salmao','Sushi de salmão (joe/niguiri)','Genérico','1 unidade',48,'gen%C3%A9rico/sushi-de-salm%C3%A3o'),
+fz('niguiri-salmao','Niguiri de salmão','Sushiaki','30 g (1 unidade)',57,'sushiaki/niguiri-de-salm%C3%A3o/1-unidade'),
+fz('filadelfia','Sushi Filadélfia (uramaki)','Genérico','1 unidade',41,'gen%C3%A9rico/sushi-filad%C3%A9lfia'),
+fz('harumaki-queijo','Harumaki de queijo','Longway','37 g (1 unidade)',103,'longway/harumaki-de-queijo/1-unidade'),
+fz('gyoza','Gyoza de porco grelhado','Ajinomoto','100 g',221,'ajinomoto/gyoza-de-porco-grelhado/100g'),
+// FatSecret: pizzas
+fz('pz-chocolate','Pizza de chocolate','Genérico','1 fatia',234,'gen%C3%A9rico/pizza-de-chocolate'),
+
+// Habib's (oficial, agosto/2026)
+hb('esf-carne',"Bib'sfiha de carne",'75 g (1 unidade)',152),
+hb('esf-queijo',"Bib'sfiha de queijo",'70 g (1 unidade)',179),
+hb('esf-frango',"Bib'sfiha de frango",'75 g (1 unidade)',138),
+hb('esf-calab',"Bib'sfiha de calabresa com mussarela",'70 g (1 unidade)',176),
+hb('esf-carne-mus',"Bib'sfiha de carne com mussarela",'85 g (1 unidade)',184),
+hb('esf-espinafre',"Bib'sfiha de espinafre com Cremely",'76 g (1 unidade)',152),
+hb('kibe','Kibe','80 g (1 unidade)',132),
+hb('pastel-carne','Pastel de carne','80 g (1 unidade)',218),
+hb('pastel-queijo','Pastel de queijo','65 g (1 unidade)',233),
+hb('batata-120','Batata frita','120 g',248),
+hb('batata-cheddar','Batata super cheddar e bacon','130 g',323),
+hb('beirute-frango','Beirute de frango crocante','≈500 g (1 unidade)',970,UN+' (100 g = 1/5).'),
+hb('beirute-burger','Beirute Super Burger','≈560 g (1 unidade)',1742,UN+' (100 g = 5/28).'),
+hb('beirute-rosbife','Beirute tradicional de rosbife','≈490 g (1 unidade)',995,UN+' (100 g = 10/49).'),
+hb('beirute-kafta','Beirute de kafta','≈530 g (1 unidade)',1134,UN+' (100 g = 10/53).'),
+hb('genius-croc','Genius Croc Chicken','213 g (1 unidade)',402),
+hb('genius-cheddar','Genius Cheddar','235 g (1 unidade)',591),
+hb('genius-bacon','Genius Cheddar e Bacon','250 g (1 unidade)',630),
+hb('estrog','Estrogonofe de frango com arroz e fritas','≈480 g (1 prato)',1037,UN+' (100 g = 5/24).'),
+hb('feijoada','Feijoada','≈600 g (1 prato)',864,UN+' (100 g = 1/6).'),
+hb('parmeg','Filé de frango à parmegiana com arroz e fritas','≈750 g (1 prato)',1388,UN+' (100 g = 2/15).'),
+hb('milanesa','Filé de frango à milanesa com arroz e fritas','≈470 g (1 prato)',874,UN+' (100 g = 10/47).'),
+hb('grelhado','Filé de frango grelhado com arroz e fritas','100 g',182,'A tabela oficial informa por 100 g.'),
+hb('carne-panela','Carne de panela','≈615 g (1 prato)',996,UN+' (100 g = 20/123).'),
+hb('pz-mussarela','Pizza de mussarela','≈86 g (1 fatia)',224,UN+' (100 g = 1 + 7/43 de fatia).'),
+hb('pz-moda','Pizza à moda','≈88 g (1 fatia)',231,UN+' (100 g = 1 + 3/22 de fatia).'),
+hb('pz-calabresa','Pizza de calabresa','≈94 g (1 fatia)',227,UN+' (100 g = 1 + 3/47 de fatia).'),
+hb('pz-4queijos','Pizza de quatro queijos','≈94 g (1 fatia)',227,UN+' (100 g = 1 + 3/47 de fatia).'),
+hb('pz-frango','Pizza de frango com Cremely','100 g (1 fatia)',207),
+hb('homus','Homus','189 g (1 unidade)',472),
+hb('babaganuche','Babaganuche','189 g (1 unidade)',270),
+hb('coalhada','Coalhada seca','190 g (1 unidade)',473),
+hb('couvert','Couvert árabe','207 g (1 unidade)',451),
+hb('kafta','Kafta','≈270 g (1 unidade)',737,UN+' (100 g = 10/27).'),
+hb('kafta-prato','Kafta com vinagrete, arroz, batata e molho de alho','≈500 g (1 prato)',1080,UN+' (100 g = 1/5).'),
+hb('tabule','Tabule','218 g',510,'Calculado: 234 kcal/100 g × 218 g.'),
+hb('fatuche','Salada fatuche','214 g (1 unidade)',221),
+hb('minipao','Minipão sírio','40 g (1 unidade)',114),
+hb('donut','Donuts clássico','48 g (1 unidade)',161),
+hb('donut-ddl','Donuts de doce de leite','58 g (1 unidade)',186),
+hb('esf-choc','Esfiha folhada de chocolate','62 g (1 unidade)',245),
+hb('esf-banoffee','Esfiha folhada de banoffee','86 g (1 unidade)',272),
+hb('esf-ddl','Esfiha folhada de doce de leite','50 g (1 unidade)',200),
+hb('minichurro','Minichurro de doce de leite','20 g (1 unidade)',47),
+hb('belem','Pastel de Belém','40 g (1 unidade)',116),
+hb('petit','Petit gateau','175,5 g (1 unidade)',654),
+hb('torta-crocante','Torta crocante','64 g (1 unidade)',262),
+hb('casq-recheada','Casquinha recheada de chocolate (massa baunilha)','120 g (1 unidade)',224),
+hb('cascao-choc','Cascão de chocolate','125 g (1 unidade)',243),
+
+// Giraffas (oficial, março/2026)
+gf('x-salada','X-Salada','161 g (1 unidade)',490,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('duplo-x-salada','Duplo X-Salada','210 g (1 unidade)',611,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('x-egg-bacon','X-Egg Bacon Burger','213 g (1 unidade)',636,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('x-bacon','X-Bacon Burger','220 g (1 unidade)',595,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('croc-frango','Croc de frango','156 g (1 unidade)',455,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('burger-americano','Burger Americano','220 g (1 unidade)',590,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('brutus','Brutus','320 g (1 unidade)',632,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('mega-brutus','Mega Brutus','440 g (1 unidade)',864,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('galo-briga','Galo de Briga','295 g (1 unidade)',646,'Sanduíche calculado sem molho, segundo a tabela.'),
+gf('picanha-nobre','Picanha nobre (só a carne)','200 g',452,PROT+'.'),
+gf('biffao','Biffão (só a carne)','180 g',390,PROT+'.'),
+gf('frango-grelhado','Filé de frango grelhado (só a carne)','170 g',201,PROT+'.'),
+gf('frango-crocante','Frango crocante (só a carne)','210 g',336,PROT+'.'),
+gf('arroz','Arroz branco','150 g',250),
+gf('feijao','Feijão carioca','120 g',177),
+gf('farofa','Farofa','50 g',176),
+gf('batata-p','Batata frita pequena','60 g',223),
+gf('batata-m','Batata frita média','90 g',358),
+gf('batata-share','Batata frita (porção para compartilhar)','270 g',1422),
+gf('batata-cheddar','Batata com cheddar e bacon','320 g',2078),
+gf('mandioca','Mandioca frita','90 g (4 unidades)',151),
+gf('estrog-frango','Estrogonofe de isca de frango (proteína + molho)','243 g',476,'Sem acompanhamentos.'),
+gf('parmeg-frango','Filé de frango à parmegiana (proteína + queijo + molho)','350 g',470,'Sem acompanhamentos.'),
+gf('parmeg-bife','Bife bovino à parmegiana (proteína + queijo + molho)','310 g',660,'Sem acompanhamentos.'),
+gf('shake-choc','Milk-shake de chocolate','400 mL',590),
+gf('petit','Petit gâteau de chocolate','60 g',251),
+gf('petit-nutella','Petit gâteau Nutella','70 g',333),
+
+// Bob's (oficial, site)
+bb('big-bob','Big Bob','≈233 g (1 unidade)',602,'sanduiches/big-bob',UN+' (100 g = 3/7).'),
+bb('double-cheese','Double Cheese','≈167 g (1 unidade)',440,'sanduiches/double-cheese',UN+' (100 g = 3/5).'),
+bb('cheeseburger','Cheeseburger','125 g (1 unidade)',331,'sanduiches/cheeseburger',UN+' (100 g = 4/5).'),
+bb('bobs-burger',"Bob's Burguer",'≈167 g (1 unidade)',327,'sanduiches/bobs-burger',UN+' (100 g = 3/5).'),
+bb('bobs-cheddar',"Bob's Cheddar",'≈143 g (1 unidade)',307,'sanduiches/bobs-cheddar',UN+' (100 g = 7/10).'),
+bb('cheddar-aus','Cheddar Australiano','200 g (1 unidade)',452,'sanduiches/cheddar-australiano',UN+' (100 g = 1/2).'),
+bb('chicken-crispy','Chicken Crispy','150 g (1 unidade)',327,'sanduiches/chicken-crispy',UN+' (100 g = 2/3).'),
+bb('chicken-file','Chicken Filé','200 g (1 unidade)',410,'sanduiches/chicken-file',UN+' (100 g = 1/2).'),
+bb('crispy-bacon','Crispy Bacon','≈233 g (1 unidade)',534,'sanduiches/crispy-bacon',UN+' (100 g = 3/7).'),
+bb('batata-m','Batata palito média','≈149 g (1 unidade)',467,'acompanhamentos/batata-palito',UN+' (85 g = 4/7).'),
+bb('franlitos','Franlitos (4 unidades)','68 g',184,'acompanhamentos/franlitos'),
+bb('filezinho','Filezinhos de frango (2 unidades)','130 g',226,'acompanhamentos/tiras-de-frango'),
+bb('shake-choc','Milk-shake de chocolate 300 mL','240 g (1 unidade)',391,'sobremesas/milk-shake-chocolate',UN+' (60 g = 1/4).'),
+bb('max-ovo',"Bob's Max de Ovomaltine",'300 g (1 unidade)',579,'sobremesas/bobs-max-ovomaltine',UN+' (60 g = 1/5).'),
+bb('sundae-choc','Sundae de chocolate','150 g (1 unidade)',341,'sobremesas/sundae-chocolate',UN+' (60 g = 2/5).'),
+bb('casquinha','Casquinha de baunilha','120 g (1 unidade)',223,'sobremesas/casquinha-baunilha',UN+' (60 g = 1/2).'),
+
+// Pizza Hut (oficial)
+ph('pan-4q-m','Pizza Pan 4 queijos, média','125 g (1 fatia)',347),
+ph('pan-4q-g','Pizza Pan 4 queijos, grande','178 g (1 fatia)',494),
+ph('pan-calab-m','Pizza Pan calabresa, média','118 g (1 fatia)',337),
+ph('pan-calab-g','Pizza Pan calabresa, grande','171 g (1 fatia)',488),
+ph('pan-calreq-m','Pizza Pan calabresa e requeijão, média','128 g (1 fatia)',367),
+ph('pan-bras-m','Pizza Pan brasileira, média','130 g (1 fatia)',321),
+ph('pan-napol-m','Pizza Pan napolitana, média','116 g (1 fatia)',338),
+ph('pan-corn-m','Pizza Pan corn bacon, média','139 g (1 fatia)',411),
+ph('pan-4q-ind','Pizza Pan 4 queijos, individual','343 g (1 unidade)',968),
+ph('wings','Hut Wings (6 unidades)','282 g',569),
+ph('breadstick','Breadstick de queijo (4 unidades)','208 g',692),
+ph('fries','Hut Fries','86 g (1 porção)',127),
+ph('melt-pepperoni','Melt de pepperoni','341 g (1 unidade)',395),
+ph('lasanha-frango','Lasanha de frango com requeijão','592 g (1 porção)',913),
+ph('lasanha-bras','Lasanha brasileira','555 g (1 porção)',815),
+ph('penne-frango','Penne de frango com requeijão','403 g (1 porção)',551),
+
+// KFC (oficial, site)
+kf('asa','Asa crocante','75 g (1 unidade)',238),
+kf('coxa','Coxa crocante','82 g (1 unidade)',237),
+kf('sobrecoxa','Sobrecoxa crocante','136 g (1 unidade)',468),
+kf('peito-central','Peito central crocante','118 g (1 unidade)',309),
+kf('peito-lateral','Peito lateral receita crocante','167 g (1 unidade)',549),
+kf('tirinha','Tirinha crocante','76 g (1 unidade)',179),
+kf('file-peito','Filé de peito crocante','140 g',317),
+kf('double-crunch','Double Crunch','236 g (1 unidade)',605),
+kf('double-bacon','Double Crunch Bacon','264 g (1 unidade)',641),
+kf('double-cheddar','Double Crunch Cheddar','191 g (1 unidade)',529),
+kf('coronel-jr','Coronel Jr','160 g (1 unidade)',420),
+kf('kentucky-deluxe','Kentucky Chicken Deluxe','302 g (1 unidade)',847),
+kf('kentucky-bbq','Kentucky Chicken BBQ','350 g (1 unidade)',1023),
+kf('crunch-salad','Crunch Salad','242 g',595),
+kf('batata-p','Batata pequena','65 g',181),
+kf('batata-m','Batata média','85 g',236),
+kf('batata-g','Batata grande','115 g',320),
+kf('arroz-p','Arroz pequeno','115 g',175),
+kf('feijao-p','Feijão pequeno','175 g',211),
+kf('pure-p','Purê pequeno','175 g',125),
+kf('molho-coronel','Molho Coronel','35 g',194),
+kf('sundae-choc','Sundae de chocolate','180 g',394),
+kf('casquinha','Casquinha de baunilha','107 g',160),
+kf('shake-choc','Milk-shake de chocolate','400 mL',464),
+
+// Chiquinho Sorvetes (oficial, setembro/2026)
+cq('casq-baun','Casquinha de baunilha','1 unidade',180),
+cq('casq-choc','Casquinha de chocolate','1 unidade',170),
+cq('casq-calda','Casquinha de baunilha coberta com calda quente','1 unidade',223),
+cq('casq-trufada','Casquinha trufada de baunilha','1 unidade',256),
+cq('sundae-choc','Sundae de baunilha com cobertura de chocolate','1 unidade',289),
+cq('sundae-mor','Sundae de baunilha com cobertura de morango','1 unidade',287),
+cq('shake-baun-300','Milk-shake de baunilha 300 mL','1 unidade',325),
+cq('shake-baun-500','Milk-shake de baunilha 500 mL','1 unidade',518),
+cq('shake-brig-400','Milk-shake de brigadeiro 400 mL','1 unidade',522),
+cq('shake-bombom-300','Milk-shake bombom de morango 300 mL','1 unidade',535),
+cq('shake-acai-400','Milk-shake de açaí 400 mL','1 unidade',353),
+cq('shakemix-ovo','Shake Mix Ovomaltine 300 mL','1 unidade',481),
+cq('shakemix-ninho-nut','Shake Mix Ninho com Nutella 300 mL','1 unidade',578),
+cq('shakemix-chocomenta','Shake Mix Chocomenta com Negresco 300 mL','1 unidade',615),
+
+// Taco Bell (oficial, 2025)
+tb('crunchy-carne','Crunchy Taco de carne moída','83 g (1 unidade)',198,'6'),
+tb('soft-carne','Soft Taco de carne moída','92 g (1 unidade)',198,'6'),
+tb('crunchy-sup-carne','Crunchy Taco Supreme de carne moída','114 g (1 unidade)',244,'6'),
+tb('crunchwrap-carne','Crunchwrap Supreme de carne moída','258 g (1 unidade)',594,'6'),
+tb('crunchwrap-frango','Crunchwrap Supreme de frango','258 g (1 unidade)',559,'6'),
+tb('crunchwrap-crispy','Crunchwrap Crispy Chicken (sem molho)','281 g (1 unidade)',652,'6'),
+tb('burrito-carne','Burrito Supreme de carne moída','224 g (1 unidade)',435,'5'),
+tb('burrito-frango','Burrito Supreme de frango','224 g (1 unidade)',400,'5'),
+tb('burrito-cheesy','Burrito Triple Cheesy de carne moída','226 g (1 unidade)',535,'5'),
+tb('quesadilla-carne','Quesadilla de carne moída','192 g (1 unidade)',574,'5'),
+tb('quesadilla-frango','Quesadilla de frango','192 g (1 unidade)',539,'5'),
+tb('cheese-quesadilla','Cheese Quesadilla','149 g (1 unidade)',488,'5'),
+tb('burrito-kitkat','Burrito Kit Kat','75 g (1 unidade)',308,'2'),
+tb('chocodilla','Chocodilla','54 g (1 unidade)',229,'2'),
+
+// FatSecret: redes sem tabela oficial publicada
+fz('ob-pao','Pão australiano','Outback','75 g (1 pão)',171,'outback/p%C3%A3o-australiano/1-p%C3%A3o'),
+fz('ob-fritas','Fritas','Outback','200 g (1 porção)',384,'outback/fritas/1-por%C3%A7%C3%A3o'),
+fz('ob-caesar','Caesar Salad','Outback','240 g',342,'outback/caesar-salad/1-x%C3%ADcara'),
+fz('ob-burger','The Outback Burger','Outback','1 porção',1068,'outback/the-outback-burguer/1-por%C3%A7%C3%A3o'),
+fz('ob-wings','Kookaburra Wings','Outback','¼ da porção',512,'outback/kookaburra-wings/1-4-por%C3%A7%C3%A3o'),
+fz('ob-ribs','Junior Ribs','Outback','1 porção',364,'outback/junior-ribs/1-por%C3%A7%C3%A3o'),
+fz('ob-chopp','Chopp','Outback','350 mL',180,'outback/chopp/1-chopp'),
+// Jeronimo: tabela oficial (arquivo TabelaNutricionalJeronimo_25.pdf enviado pelo usuário, jan/2025), valores por unidade de consumo
+...(()=>{const J=(id,nome,porcao,kcal,nota='')=>({id:'jr-'+id,nome,marca:'Jeronimo',porcao,kcal,fonte:'Jeronimo, tabela nutricional oficial (jan/2025, arquivo enviado pelo usuário)',url:'',tipo:'oficial',data:DT,nota});
+const T=[];const S=(id,nome,porcao,vals)=>['P','M','G','GG'].forEach((t,i)=>{if(vals[i]!=null)T.push(J(id+'-'+t.toLowerCase(),nome+' '+t,porcao,vals[i]))});
+S('batata','Batata frita','1 porção',[173,346,519,691]);
+S('batcb','Batata com cheddar e bacon','1 porção',[319,597,876,1154]);
+S('fingers','Chicken fingers','1 porção',[208,417,625,833]);
+S('coxinha','Mini coxinhas de frango','1 porção',[649,1298,1947,2596]);
+S('cheese','Cheeseburger','1 unidade',[461,651,841,1031]);
+S('cbacon','Cheese bacon','1 unidade',[505,740,975,1210]);
+S('crispy','Cheese chicken crispy','1 unidade',[451,632,812,993]);
+S('crispyb','Cheese chicken crispy bacon','1 unidade',[496,721,946,1172]);
+S('veg','Cheeseburguer vegetariano','1 unidade',[420,570,720,869]);
+S('xsal','X-Salada','1 unidade',[441,611,781,951]);
+S('xsalb','X-Salada & bacon','1 unidade',[485,700,915,1130]);
+S('mila','Sanduíche de milanesa','1 unidade',[456,641,826,1007]);
+S('milab','Sanduíche de milanesa e bacon','1 unidade',[495,723,956,1184]);
+T.push(J('sobrecoxa','Sanduíche de sobrecoxa crispy','1 unidade',692),J('sobrecoxab','Sanduíche de sobrecoxa crispy & bacon','1 unidade',803));
+[['p','P - pedaços + batata',820],['pt','P - tiras + batata',863],['pm','P - mix + batata',906],['m','M - pedaços',1292],['mt','M - tiras',1466],['mm','M - mix',1380],['g','G - pedaços',1940],['gt','G - tiras',2199],['gm','G - mix',2068],['gg','GG - pedaços',2585],['ggt','GG - tiras',2932],['ggm','GG - mix',2758]].forEach(([k,n,v])=>T.push(J('balde-'+k,'Balde de frango empanado crocante '+n,'1 balde',v)));
+T.push(J('maionese','Maionese extra','1 porção',224),J('rose','Molho rosé extra','1 porção',160),J('buffalo','Molho buffalo extra','1 porção',29),J('bbq','Molho barbecue extra','1 porção',49));
+T.push(J('brownie','Brownie de chocolate','1 unidade',172),J('brigadeiro','Brigadeiro de colher','1 unidade',375));
+S('lemon','Lemonade natural','1 copo',[58,92,139]);S('lemonmor','Lemonade morango','1 copo',[74,119,174]);S('cha','Chá natural','1 copo',[46,74,112]);S('suco','Suco de laranja','1 copo',[108,179,272]);S('coca','Coca-Cola','1 copo',[102,163,247]);S('fanta','Fanta laranja','1 copo',[73,116,176]);S('guarana','Fanta guaraná','1 copo',[124,204,288]);
+const MI='massa mista (baunilha e chocolate); a tabela traz também baunilha e chocolate separadas';
+[['ice','Jeronimo Ice sem calda',[224,349,405]],['icebrow','Jeronimo Ice com brownie',[310,521,663,null]],['icemor','Jeronimo Ice com calda de morango',[238,375,444,510]],['icemix','Jeronimo Ice Mix',[230,348,498,579]]].forEach(([k,n,v])=>['P','M','G','GG'].forEach((t,i)=>{if(v[i]!=null)T.push(J(k+'-'+t.toLowerCase(),n+' '+t,'1 copo',v[i],MI))}));
+T.push(J('icemixoreo','Jeronimo Ice Mix Mini Oreo','1 copo',518,MI),J('sundae','Sundae chocolate','1 unidade',409,MI),J('sundaemor','Sundae calda de morango','1 unidade',335,MI),J('casqb','Casquinha black com borda','1 unidade',228,MI),J('casq','Casquinha black sem borda','1 unidade',175,MI));
+S('shakemor','Milk shake calda de morango','1 copo',[270,436,559]);S('shakebrow','Milk shake brownie','1 copo',[264,427,588]);S('shakechoc','Milk shake chocolate','1 copo',[292,468,643]);
+T.push(J('shakeoreob','Milk shake Mini Oreo baunilha','1 copo',553),J('shakeoreoc','Milk shake Mini Oreo chocolate','1 copo',539));
+T.push(J('muffinc','Muffin de chocolate','1 unidade',292),J('muffinb','Muffin de blueberry','1 unidade',276),J('fuba','Bolo de fubá','1 fatia',234),J('pao','Pão tostado com manteiga','1 unidade',184),J('queijoq','Queijo quente','1 unidade',358),J('misto','Misto quente ou frio','1 unidade',326),J('egg','Cheese egg','1 unidade',384),J('eggd','Cheese egg duplo','1 unidade',526),J('eggb','Cheese egg bacon','1 unidade',429),J('eggh','Cheese egg & ham','1 unidade',446),J('eggbd','Cheese egg bacon duplo','1 unidade',571));
+return T;})(),
+// Milky Moo: tabela oficial (arquivo enviado pelo usuário; milkymoo.com.br). Tabela em imagem de baixa resolução: valores lidos visualmente
+...(()=>{const T=[];const N='Lido da tabela oficial em imagem; ingredientes: ';
+[['Malhada',761,1248,'brigadeiro branco, Oreo, leite em pó'],['Mimosa',718,1186,'brigadeiro branco, calda de morango, leite em pó'],['Pandora',757,1217,'brigadeiro branco, Nutella, leite em pó'],['Pintadinha',524,887,'leite, flocos crocantes'],['Filó',683,1132,'brigadeiro, brigadeiro de Ninho, bolacha maria'],['Americana',812,1307,'pasta de amendoim, calda de framboesa, paçoquita'],['Cheirosa',756,1223,'Nutella, calda de banana, bolacha maria'],['Dengosa',668,1105,'doce de leite, calda de banana, bolacha maria'],['Emília',638,1074,'cream cheese, calda de framboesa, bolacha maria'],['Flocos de Neve',698,1144,'brigadeiro branco, leite em pó'],['Graciosa',736,1186,'brigadeiro branco, calda de morango, suspiro'],['Judite',685,1195,'brigadeiro branco, calda de banana, paçoquita'],['Lolita',615,1044,'calda de morango'],['Manhosa',719,1194,'brigadeiro branco, calda de maracujá, leite Ninho'],['Missy',690,1085,'brigadeiro branco, suspiro, suco de limão'],['Xonada',725,1029,'Nutella, calda de framboesa'],['Moo',678,1107,'brownie, calda de morango, granulado'],['Bisa',525,895,'doce de leite, café'],['Mineira',514,885,'cream cheese, café, bolacha maria'],['Preta',606,1004,'Nutella, café'],['Bolinha',734,1180,'brigadeiro, Chocoball'],['Chicletin',674,1059,'brigadeiro branco, groselha, chiclete'],['Branca',673,1130,'brigadeiro branco, leite Ninho'],['Cacau',762,1217,'brigadeiro, granulado'],['Diva',726,1188,'Nutella'],['Dominó',660,1080,'brigadeiro, Raffaello, coco ralado'],['Dori',665,1137,'biscoito Oreo'],['Holandesa',707,1174,'brigadeiro, paçoquita'],['Preciosa',729,1210,'Nutella, Ferrero Rocher'],['Tempestade',686,1146,'brigadeiro, brownie'],['Poderosa',586,968,'brigadeiro, flocos crocantes'],['Estrela',901,1359,'ganache de pistache, castanhas'],['Carmela',633,1068,'recheio de caramelo salgado, sucrilhos']].forEach(([n,a,b,ing])=>{const id='mm-'+n.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');[['300',a],['500',b]].forEach(([t,v])=>T.push({id:id+'-'+t,nome:'Milkshake '+n+' '+t+' mL',marca:'Milky Moo',porcao:'1 copo de '+t+' mL',kcal:v,fonte:'Milky Moo, tabela nutricional oficial (arquivo enviado pelo usuário)',url:'https://www.milkymoo.com.br',tipo:'oficial',data:DT,nota:N+ing}))});
+[['Dos Rosa',634,1039,'brigadeiro de morango, Nesquik, Diploko'],['Amarga',766,1276,'chocolate meio amargo Hershey\u2019s 60%, cacau em pó']].forEach(([n,a,b,ing])=>{const id='mm-'+n.toLowerCase().replace(/[^a-z]/g,'');[['300',a],['500',b]].forEach(([t,v])=>T.push({id:id+'-'+t,nome:'Milkshake '+n+' '+t+' mL',marca:'Milky Moo',porcao:'1 copo de '+t+' mL',kcal:v,fonte:'Milky Moo, tabela nutricional oficial (arquivo enviado pelo usuário)',url:'https://www.milkymoo.com.br',tipo:'oficial',data:DT,nota:'Sabor especial; ingredientes: '+ing}))});
+return T;})(),
+fz('jro-smash','Smash Cheeseburger','Johnny Rockets','180 g (1 unidade)',450,'johnny-rockets/smash-cheeseburger/1-unidade'),
+fz('jro-bacon','Bacon Cheddar Single','Johnny Rockets','398 g (1 porção)',1120,'johnny-rockets/bacon-cheddar-single/1-por%C3%A7%C3%A3o'),
+fz('jro-smoke','Smoke House Single','Johnny Rockets','312 g (1 porção)',1100,'johnny-rockets/smoke-house-single/1-por%C3%A7%C3%A3o'),
+fz('jro-hotdog','Hot dog','Johnny Rockets','142 g (1 unidade)',425,'johnny-rockets/hot-dog/1-sandu%C3%ADche'),
+fz('jro-onion','Onion rings','Johnny Rockets','100 g',267,'johnny-rockets/onion-rings/100g'),
+fz('bg-standard','Standard','Bullguer','1 lanche',459,'bullguer/standard/1-lanche'),
+fz('bg-lumberjack','Lumberjack','Bullguer','1 lanche',648,'bullguer/lumberjack/1-lanche'),
+fz('bg-uovo','Uovo','Bullguer','1 lanche',736,'bullguer/uovo/1-unidade'),
+fz('bg-fritas','Fritas crinkle','Bullguer','200 g (1 porção)',457,'bullguer/fritas-crinkle/1-por%C3%A7%C3%A3o'),
+fz('bx-picanha','Picanha Salada Burguer','Big X Picanha','300 g (1 unidade)',439,'big-x-picanha/picanha-salada-burguer/1-unidade'),
+fz('pt-cheese','Cheeseburger','Patties','150 g (1 unidade)',367,'patties/cheeseburger/1-unidade'),
+fz('pt-cheesesalada','Cheese salada','Patties','200 g (1 unidade)',445,'patties/cheesesalada/1-embalagem'),
+fz('pt-original','Original','Patties','170 g (1 unidade)',369,'patties/original/1-por%C3%A7%C3%A3o'),
+fz('dk-tradicional','Dog tradicional','Dog King','275 g (1 unidade)',477,'dog-king/dog-tradicional/1-por%C3%A7%C3%A3o'),
+fz('dk-frango','Dog de frango','Dog King','335 g (1 unidade)',919,'dog-king/dog-frango/1-lanche'),
+fz('pp-nola','Clássico Nola','Popeyes','144 g (1 unidade)',340,'popeyes/cl%C3%A1ssico-nola/1-hamb%C3%BArger'),
+fz('pp-file','Filé de frango suave','Popeyes','79 g (1 porção)',200,'popeyes/fil%C3%A9-de-frango-suave/1-por%C3%A7%C3%A3o'),
+fz('pp-balde','Balde 6 tiras de filé','Popeyes','402 g',965,'popeyes/balde-6-tiras-de-fil%C3%A9/1-por%C3%A7%C3%A3o'),
+fz('pp-cajun','Batata cajun','Popeyes','67 g (1 porção)',210,'popeyes/batata-cajun/1-por%C3%A7%C3%A3o'),
+fz('pp-batata-m','Batata média','Popeyes','158 g (1 porção)',495,'popeyes/batata-m%C3%A9dia/1-por%C3%A7%C3%A3o'),
+fz('bo-wrap','Wrap de frango Caesar','Boali','1 unidade',527,'boali/wrap-frango-ceaser/1-por%C3%A7%C3%A3o'),
+fz('bo-crepe','Crepe de carne desfiada','Boali','1 unidade',473,'boali/crepe-de-carne-desfiada/1-unidade'),
+fz('bo-caesar','Caesar salad','Boali','335 g (1 porção)',403,'boali/caeser-salad/1-por%C3%A7%C3%A3o'),
+fz('mf-parmeg','Parmegiana light','Mr. Fit','400 g (1 porção)',416,'mr-fit/parmegiana-light/1-por%C3%A7%C3%A3o'),
+fz('mf-lasanha','Lasanha de berinjela','Mr. Fit','250 g (1 porção)',189,'mr-fit/lasanha-de-berinjela/1-por%C3%A7%C3%A3o'),
+fz('mf-mousse','Mousse de chocolate','Mr. Fit','50 g',81,'mr-fit/mousse-de-chocolate/1-por%C3%A7%C3%A3o'),
+fz('mc-burger','Cheese burger','Mania de Churrasco','270 g (1 unidade)',608,'mania-de-churrasco/cheese-burger/1-unidade'),
+fz('mc-vazio','Bife do vazio','Mania de Churrasco','160 g',225,'mania-de-churrasco/bife-do-vazio/1-por%C3%A7%C3%A3o'),
+fz('mc-pao-alho','Pão de alho','Mania de Churrasco','50 g (1 unidade)',89,'mania-de-churrasco/p%C3%A3o-de-alho/1-unidade'),
+fz('rg-coxinha','Coxinha de frango com Cremely','Ragazzo','60 g (1 unidade)',154,'ragazzo/coxinha-de-frango-com-cremely/1-unidade'),
+fz('rg-bolinho','Bolinho de carne','Ragazzo','55 g (1 unidade)',165,'ragazzo/bolinho-de-carne/1-unidade'),
+fz('rg-canelone','Canelone de presunto e mussarela','Ragazzo','300 g (1 porção)',572,'ragazzo/canelone-de-presunto-e-mussarela/1-por%C3%A7%C3%A3o'),
+fz('dp-mussarela',"Pizza mussarela, massa tradicional","Domino's",'88 g (1 fatia)',206,'dominos-pizza/pizza-mussarela-massa-tradicional/1-fatia'),
+fz('dp-calabresa',"Pizza calabresa média, massa tradicional","Domino's",'108 g (1 fatia)',274,'dominos-pizza/pizza-calabresa-m%C3%A9dia-massa-tradicional/1-fatia'),
+fz('dp-pepperoni',"Pizza pepperoni média, massa tradicional","Domino's",'98 g (1 fatia)',232,'dominos-pizza/pizza-pepperoni-m%C3%A9dia-massa-tradicional/1-fatia'),
+fz('dp-frango',"Pizza frango com requeijão grande","Domino's",'153 g (1 fatia)',321,'dominos-pizza/pizza-de-frango-com-requeij%C3%A3o-grande-massa-tradicional/1-fatia'),
+fz('dp-3queijos',"Pizza 3 queijos grande","Domino's",'131 g (1 fatia)',305,'dominos-pizza/pizza-3-queijos-grande/1-fatia'),
+fz('sp-lasanha','Lasanha à bolonhesa','Spoleto','300 g (1 porção)',507,'spoleto/lasanha-bolonhesa/1-por%C3%A7%C3%A3o'),
+fz('sp-molho-4q','Molho quatro queijos','Spoleto','150 g (2 conchas)',142,'spoleto/molho-quatro-queijos/2-conchas'),
+fz('pc-toscana','Pizza cone toscana','Pizza Crek','115 g (1 unidade)',351,'pizza-crek/toscana/1-unidade'),
+fz('pc-4queijos','Pizza cone 4 queijos','Pizza Crek','140 g (1 unidade)',431,'pizza-crek/4-queijos/1-por%C3%A7%C3%A3o'),
+fz('pc-frango','Pizza cone frango com mussarela','Pizza Crek','125 g (1 unidade)',265,'pizza-crek/frango-com-mussarela/1-por%C3%A7%C3%A3o'),
+fz('pc-choc','Pizza cone de chocolate','Pizza Crek','90 g (1 unidade)',391,'pizza-crek/chocolate-(pizza-crek)/1-por%C3%A7%C3%A3o'),
+fz('vc-frito','Camarão frito','Vivenda do Camarão','155 g (1 prato)',371,'vivenda-do-camar%C3%A3o/camar%C3%A3o-frito/1-por%C3%A7%C3%A3o'),
+fz('vc-strogonoff','Strogonoff de camarão','Vivenda do Camarão','230 g (1 porção)',424,'vivenda-do-camar%C3%A3o/strogonoff-de-camar%C3%A3o/1-por%C3%A7%C3%A3o'),
+fz('vc-empanado','Camarão empanado','Vivenda do Camarão','216 g (1 porção)',246,'vivenda-do-camar%C3%A3o/camar%C3%A3o-empanado/1-por%C3%A7%C3%A3o'),
+fz('al-esfiha','Esfiha fechada','Almanara','1 unidade',116,'almanara/esfiha-fechada/1-unidade'),
+fz('al-kibe-cru','Kibe cru','Almanara','100 g',147,'almanara/kibe-cru/100g'),
+fz('al-homus','Homus','Almanara','100 g',144,'almanara/homus/100g'),
+fz('cb-yakisoba','Yakisoba clássico','China in Box','100 g',169,'china-in-box/yakisoba-cl%C3%A1ssico/100g'),
+fz('cb-xadrez','Frango xadrez','China in Box','100 g',191,'china-in-box/frango-xadrez/100g'),
+fz('cb-yakimeshi','Yakimeshi','China in Box','100 g',134,'china-in-box/yakimeshi/100g'),
+fz('cb-rolinho','Rolinho primavera de queijo','China in Box','30 g (1 unidade)',158,'china-in-box/rolinho-primavera-de-queijo/1-rolinho'),
+fz('cb-banana','Banana caramelada','China in Box','120 g (1 unidade)',179,'china-in-box/banana-caramelada/1-unidade'),
+fz('gd-hotroll','Hot roll Philadelphia (6 unidades)','Gendai','1 porção',266,'gendai/hot-roll-philadelphia-(6-unidades)/1-por%C3%A7%C3%A3o'),
+fz('gd-temaki','Temaki de salmão','Gendai','1 unidade',305,'gendai/temaki-de-salm%C3%A3o/1-unidade'),
+fz('gd-temaki-hot','Temaki hot','Gendai','300 g (1 unidade)',447,'gendai/temaki-hot/1-unidade'),
+fz('gd-combinado','Combinado executivo (13 peças)','Gendai','13 peças',658,'gendai/combinado-executivo/13-pe%C3%A7as'),
+fz('gd-poke','Poke de salmão grelhado','Gendai','500 g (1 bowl)',405,'gendai/poke-salm%C3%A3o-grelhado/1-bowl'),
+fz('kn-filadelfia','Koni Filadélfia','Koni Store','140 g (1 unidade)',260,'koni-store/koni-filad%C3%A9lfia/1-por%C3%A7%C3%A3o'),
+fz('kn-salmao','Koni salmão','Koni Store','140 g (1 unidade)',186,'koni-store/koni-salm%C3%A3o/1-koni'),
+fz('kn-croc','Koni Croc','Koni Store','130 g (1 unidade)',444,'koni-store/koni-croc/1-por%C3%A7%C3%A3o'),
+fz('kn-yakisoba','Yakisoba de frango','Koni Store','400 g (1 porção)',440,'koni-store/yakisoba-de-frango/1-por%C3%A7%C3%A3o'),
+fz('kn-harumaki','Harumaki de banana com doce de leite','Koni Store','71 g (1 unidade)',182,'koni-store/harumaki-de-banana-com-doce-de-leite/1-por%C3%A7%C3%A3o'),
+fz('ss-churros','Churros de doce de leite','Si Señor','40 g (1 unidade)',134,'si-se%C3%B1or/churros-doce-de-leite/2-unidades'),
+fz('ss-poppers','Jalapeño poppers','Si Señor','150 g (½ porção)',370,'si-se%C3%B1or/jalape%C3%B1o-poppers/1-2-por%C3%A7%C3%A3o'),
+fz('ss-3amigos','Los 3 Amigos','Si Señor','310 g (¼ da porção)',523,'si-se%C3%B1or/los-3-amigos/1-4-por%C3%A7%C3%A3o'),
+fz('cpq-misto','Sanduíche misto de presunto e queijo','Casa do Pão de Queijo','145 g (1 unidade)',331,'casa-do-p%C3%A3o-de-queijo/sandu%C3%ADche-misto-presunto-e-queijo/1-unidade'),
+fz('rm-hamburgao','Hamburgão','Rei do Mate','150 g (1 unidade)',473,'rei-do-mate/hamburg%C3%A3o/1-unidade'),
+fz('rm-pao-batata','Pão de batata com frango e requeijão','Rei do Mate','160 g (1 unidade)',396,'rei-do-mate/pao-de-batata-frango-com-requeijao/1-unidade'),
+fz('rm-minipao','Mini pão de queijo','Rei do Mate','13 g (1 unidade)',36,'rei-do-mate/mini-p%C3%A3o-de-queijo/1-unidade'),
+fz('eb-frango-cat','Empada de frango com Catupiry','Empada Brasil','95 g (1 unidade)',275,'empada-brasil/empada-de-frango-com-catupiry/1-unidade'),
+fz('eb-camarao','Empada de camarão','Empada Brasil','95 g (1 unidade)',215,'empada-brasil/empada-de-camar%C3%A3o/1-unidade'),
+fz('eb-palmito','Empada de palmito','Empada Brasil','95 g (1 unidade)',208,'empada-brasil/empada-de-palmito/1-unidade'),
+fz('eb-chocolate','Empada de chocolate','Empada Brasil','95 g (1 unidade)',169,'empada-brasil/empada-de-chocolate/1-unidade'),
+fz('cs-choc','Croasonho de chocolate ao leite','Croasonho','50 g',196,'croasonho/croasonho-chocolate-ao-leite/1-por%C3%A7%C3%A3o'),
+fz('og-choc','Sorvete de chocolate','Oggi','60 g (1 bola)',109,'oggi/sorvete-de-chocolate/1-bola'),
+fz('og-creme','Sorvete de creme','Oggi','60 g (1 bola)',103,'oggi/sorvete-de-creme/1-bola'),
+fz('bdl-choc','Sorvete de chocolate belga','Bacio di Latte','60 g (1 bola)',145,'bacio-di-latte/sorvete-de-chocolate-belga/1-bola'),
+fz('cshow-trufa','Trufa de chocolate ao leite','Cacau Show','30 g (1 unidade)',155,'cacau-show/trufa-de-chocolate-ao-leite/1-unidade'),
+];
+BASE.push(...NOVOS);
+/*NOVOS-FIM*/
+let pacLim=0,pc=store.get('rl_pac_cart',[]),cat='all';
+if(!Array.isArray(pc))pc=[];
+const CATS=[['all','Tudo',null],['hamb','Hambúrguer e sanduíche',/burg|cheese|whopper|big mac|quarterao|mcchicken|mccrispy|x-|sandu|lanche|hamb|wrap|beirute|sub /],['pizza','Pizza e esfiha',/pizza|esfiha|esfirra|calzone|kalzone/],['jap','Japonês e chinês',/sushi|temaki|sashimi|niguiri|hossomaki|uramaki|hot roll|filad|harumaki|rolinho|guioza|gyoza|yakisoba|china in box|gendai|koni/],['doce','Doces',/brigadeiro|beijinho|brownie|pudim|churros|petit|mousse|torta|bolo|sonho|donut|rosquinha|pacoca|moleque|alfajor|trufa|bombom|chocolate|kit kat|\bbis\b|cookie|muffin|pipoca|cacau show|croasonho/],['sorv','Sorvete, açaí e shake',/sorvete|picole|sundae|casquinha|acai|shake|milky moo|jeronimo ice|chiquinho|bacio|mcflurry/],['salg','Salgados e porções',/pastel|coxinha|kibe|quibe|empada|pao de queijo|batata|fritas|nugget|fingers|croissant|misto|queijo quente|onion|balde|frango empanado/],['beb','Bebidas',/coca|refrigerante|suco|\bcha\b|lemonade|cerveja|chopp|sprite|fanta|guarana|cafe|latte|cappuccino|mocha|bebida|\bmate\b/]];
+const kc=new WeakMap();const key=r=>{let k=kc.get(r);if(k==null){k=nrm(r.nome+' '+(r.marca||''));kc.set(r,k)}return k};
+const catsOf=r=>CATS.filter(c=>c[2]&&c[2].test(key(r))).map(c=>c[0]);
+const catsN=r=>{const n=nrm(r.nome),c=CATS.filter(c=>c[2]&&c[2].test(n)).map(c=>c[0]);return c.length?c:catsOf(r)};
+const SZ=/\s+(p|m|g|gg|kids|pequen[oa]|medi[oa]|grande|\d+\s?(ml|g|cm))$/;
+const baseName=s=>nrm(s).replace(SZ,'').trim();
+const pcTotal=()=>pc.reduce((s,c)=>s+(+c.kcal||0)*(+c.q||0),0);
+function swaps(over){
+  const out=[];
+  for(const {c,i} of pc.map((c,i)=>({c,i})).filter(x=>x.c.ref).sort((a,b)=>b.c.kcal-a.c.kcal).slice(0,3)){
+    const tgt=c.kcal-over;if(tgt<=0)continue;
+    const src=refs.find(r=>r.id===c.ref);if(!src)continue;
+    const generic=/tbca|taco|gen[eé]rico/i.test(c.marca),sc=catsN(src),b=baseName(c.nome);
+    const cand=refs.filter(r=>r.id!==c.ref&&(r.marca||'')===c.marca&&r.kcal>0&&r.kcal<=tgt&&(!generic||catsN(r).some(x=>sc.includes(x)))).map(r=>({r,same:baseName(r.nome)===b?1:0,cat:sc.length&&catsN(r).some(x=>sc.includes(x))?1:0})).sort((x,y)=>(y.same-x.same)||(y.cat-x.cat)||(y.r.kcal-x.r.kcal)).slice(0,3);
+    if(cand.length)out.push({c,i,cand});
+  }
+  return out;
+}
+function renderMine(){
+  const lim=pacLim,used=pcTotal(),left=lim-used,over=left<0;
+  $('#pcLim').textContent=nf(lim)+' kcal';
+  $('#meter').classList.toggle('over',over);
+  $('#mLbl').textContent=over?'Passou do limite em':'Ainda cabem';
+  $('#mN').textContent=nf(Math.abs(left))+' kcal';
+  $('#mFill').style.width=Math.min(100,used/lim*100)+'%';
+  $('#mSub').textContent='Pedido: '+nf(used)+' de '+nf(lim)+' kcal';
+  $('#pcCart').innerHTML=pc.map((c,i)=>`<li><span>${esc(c.nome)}<br><span class="mut sm">${esc(c.marca||'')}${c.porcao?' · '+esc(c.porcao):''}</span></span><span class="stp"><button type="button" data-dec="${i}" aria-label="Tirar um ${esc(c.nome)}">−</button><b>${esc(nf(c.q))}</b><button type="button" data-inc="${i}" aria-label="Mais um ${esc(c.nome)}">+</button></span><span class="k">${esc(nf(c.kcal*c.q))}</span></li>`).join('');
+  $('#pcEmpty').hidden=pc.length>0;
+  const sw=over?swaps(-left):[];
+  $('#pcSwap').innerHTML=sw.length?'<div class="swap"><b>Para caber no limite, dá para trocar:</b>'+sw.map(s=>`<div style="margin-top:8px">${esc(s.c.nome)} por</div>`+s.cand.map(x=>`<button type="button" data-sw="${s.i}" data-to="${esc(x.r.id)}">${esc(x.r.nome)} · ${esc(nf(x.r.kcal))} kcal</button>`).join('')).join('')+'</div>':'';
+  $('#pcOver').textContent=over?'Passar '+nf(-left)+' kcal equivale a cerca de '+nf(-left/7.7)+' g a menos na perda de gordura do mês. Acontece: na refeição seguinte, volte ao plano.':'';
+  store.set('rl_pac_cart',pc);
+  renderSend();
+}
+function renderChips(){$('#chips').innerHTML=CATS.map(([k,l])=>`<button type="button" data-cat="${k}" aria-pressed="${k===cat}">${esc(l)}</button>`).join('')}
+function renderRes(){
+  const toks=nrm($('#pq').value).split(/\s+/).filter(Boolean),left=pacLim-pcTotal(),fit=$('#fit').checked,re=(CATS.find(c=>c[0]===cat)||CATS[0])[2];
+  let l=refs.filter(r=>r.kcal>0&&toks.every(t=>key(r).includes(t))&&(!re||re.test(key(r)))&&(!fit||r.kcal<=left));
+  l.sort(fit?(a,b)=>b.kcal-a.kcal:(a,b)=>(a.marca||'').localeCompare(b.marca||'')||(a.nome||'').localeCompare(b.nome||''));
+  const tot=l.length;l=l.slice(0,60);
+  $('#pcRes').innerHTML=l.map(r=>{const no=r.kcal>left;return `<li class="${no?'no':''}"><span><b>${esc(r.nome)}</b><br><span class="mut sm">${esc(r.marca||'')}${r.porcao?' · '+esc(r.porcao):''}</span></span><span class="k">${esc(nf(r.kcal))}<span class="sm" style="display:block;font-weight:600">${no?'passa':'cabe'}</span></span><button class="plus" type="button" data-add="${esc(r.id)}" aria-label="Adicionar ${esc(r.nome)}">+</button></li>`}).join('');
+  $('#pcMore').textContent=tot>60?'Mostrando 60 de '+nf(tot)+'. Busque pelo nome ou escolha um tipo de comida.':tot?'':fit&&left<=0?'O limite já foi usado.':'Nada encontrado. Tente outra palavra.';
+}
+function addPc(r,q=1){const ex=pc.find(c=>c.ref===r.id);if(ex)ex.q+=q;else pc.push({ref:r.id,nome:r.nome,marca:r.marca||'',porcao:r.porcao||'',kcal:+r.kcal,q})}
+$('#pcRes').addEventListener('click',e=>{const id=e.target.closest('[data-add]')?.dataset.add;if(!id)return;const r=refs.find(x=>x.id===id);if(r){addPc(r);renderMine();renderRes()}});
+$('#pcCart').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+(t.dataset.inc??t.dataset.dec);if(!pc[i])return;pc[i].q+=t.dataset.inc!=null?1:-1;if(pc[i].q<=0)pc.splice(i,1);renderMine();renderRes()});
+$('#pcSwap').addEventListener('click',e=>{const t=e.target.closest('[data-sw]');if(!t)return;const i=+t.dataset.sw,r=refs.find(x=>x.id===t.dataset.to);if(!pc[i]||!r)return;pc[i].q-=1;if(pc[i].q<=0)pc.splice(i,1);addPc(r);renderMine();renderRes()});
+$('#chips').addEventListener('click',e=>{const k=e.target.closest('[data-cat]')?.dataset.cat;if(!k)return;cat=k;renderChips();renderRes()});
+$('#pq').addEventListener('input',renderRes);$('#fit').addEventListener('change',renderRes);
+$('#pcClear').addEventListener('click',()=>{pc=[];renderMine();renderRes()});
+let waNum='';
+const hojeTxt=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+function msgTxt(){
+  const used=pcTotal(),left=pacLim-used,nota=$('#nota').value.trim();
+  const l=['Minha refeição livre - '+hojeTxt(),'Limite combinado: '+nf(pacLim)+' kcal',''];
+  for(const c of pc)l.push('- '+nf(c.q)+'x '+c.nome+(c.marca?' ('+c.marca+')':'')+': '+nf(c.kcal*c.q)+' kcal');
+  l.push('','Total: '+nf(used)+' kcal, '+(left>=0?'dentro do limite (sobraram '+nf(left)+' kcal)':'passou '+nf(-left)+' kcal do limite'));
+  if(nota)l.push('','Observação: '+nota);
+  return l.join('\n');
+}
+function renderSend(){
+  $('#send').hidden=!pc.length;if(!pc.length)return;
+  const t=msgTxt();$('#wPrev').textContent=t;
+  $('#waBtn').href='https://wa.me/'+waNum+'?text='+encodeURIComponent(t);
+  $('#waBtn').textContent=waNum?'Enviar pelo WhatsApp':'Abrir o WhatsApp';
+}
+$('#nota').addEventListener('input',renderSend);
+$('#cpBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msgTxt());$('#sMsg').textContent='Texto copiado. Cole na conversa com seu nutricionista.'}catch{$('#sMsg').textContent='Não deu para copiar aqui. Selecione o texto acima e copie.'}});
+const refs=BASE.filter(r=>r&&r.kcal>0);
+function route(){
+  const m=location.hash.match(/^#livre-(\d{2,4})(?:-w(\d{10,15}))?$/);pacLim=m?Math.max(100,+m[1]):0;waNum=m&&m[2]?m[2]:'';
+  $('#pac').hidden=!pacLim;$('#gate').hidden=!!pacLim;
+  if(pacLim){renderChips();renderMine();renderRes()}
+}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
