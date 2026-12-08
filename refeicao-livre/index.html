@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha refeição livre</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F7F6F2">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Refeição livre">
 <meta name="description" content="Monte sua refeição livre dentro do limite combinado com seu nutricionista.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,6 +127,9 @@ th{border-bottom:1px solid var(--line);font-family:var(--mono);font-weight:500;f
 dialog{border:1px solid var(--line)}
 .verdict{font-family:var(--serif);font-size:19px;font-weight:500}
 .note.alc{margin:12px 0;padding:10px 14px}.note.alc ul{margin:6px 0 0;padding-left:18px}.note.alc li{margin:2px 0}
+.inst{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px solid var(--hair);border-left:2px solid var(--amb);padding:10px 14px;margin:12px 0}.inst span{flex:1 1 220px;font-size:14px;line-height:1.45}
+.svd{margin:4px 0 12px}.svd .kick{margin-bottom:8px}.svi{display:inline-flex;margin:0 8px 8px 0}.svi button{border:1px solid var(--line);background:none;color:var(--ink);padding:7px 11px;font:inherit;font-size:14px;cursor:pointer;border-radius:0}.svi .x{border-left:0;padding:7px 10px}
+.save{display:flex;gap:10px;align-items:flex-end;margin:16px 0 0}.save label{flex:1;margin:0}.save button{flex:none}
 </style></head>
 <body>
 <main class="band"><div class="narrow">
@@ -129,6 +138,7 @@ dialog{border:1px solid var(--line)}
 <div id="gate" class="gate" hidden><b>Abra pelo link do seu nutricionista.</b><p class="mut" style="margin:6px 0 0">Esta tela usa o limite de calorias combinado na consulta. Use o QR code ou o link do PDF que você recebeu.</p></div>
 <div id="pac" hidden>
 <p>Seu limite combinado é de <b id="pcLim">–</b> por refeição livre. Escolha o que tiver vontade: a conta é feita aqui, e você vê na hora quanto ainda cabe.</p>
+<div class="inst" id="inst" hidden><span id="instTxt"></span><button type="button" id="instBtn" hidden>Instalar o app</button><button class="lnk" id="instX" type="button">Agora não</button></div>
 <div class="meter" id="meter" aria-live="polite">
 <div class="sm" id="mLbl">Ainda cabem</div>
 <div class="n" id="mN">–</div>
@@ -136,11 +146,15 @@ dialog{border:1px solid var(--line)}
 <div class="sm mut" id="mSub">–</div>
 </div>
 <h2 style="margin-top:24px">Meu pedido</h2>
+<div id="svList"></div>
 <ul class="list mine" id="pcCart"></ul>
 <p class="mut sm" id="pcEmpty">Toque no + dos itens abaixo para montar o pedido.</p>
+<p class="mut sm" id="pcHalf" hidden>Vai dividir? Com 1 unidade, toque em − para deixar meia porção (½).</p>
 <div id="pcSwap"></div>
 <p class="sm" id="pcOver"></p>
 <div class="note alc" id="pcAlc" role="note" hidden><b>Vai ter bebida alcoólica?</b><ul><li>Evite consumir bebidas alcoólicas de barriga vazia.</li><li>Busque intercalar a bebida alcoólica com água para reduzir os danos do álcool.</li></ul></div>
+<div class="save" id="saveBox" hidden><label for="svName">Salvar este pedido<small>para repetir outro dia</small><input id="svName" maxlength="40" placeholder="Ex.: pizza de sexta"></label><button type="button" id="svBtn">Salvar</button></div>
+<p class="sm" id="svMsg" role="status" style="margin:4px 0 0"></p>
 <button class="lnk" id="pcClear" type="button">Começar de novo</button>
 <section class="send" id="send" hidden>
 <h2>Enviar ao meu nutricionista</h2>
@@ -755,6 +769,7 @@ const catsN=r=>{const n=nrm(r.nome),c=CATS.filter(c=>c[2]&&c[2].test(n)).map(c=>
 const SZ=/\s+(p|m|g|gg|kids|pequen[oa]|medi[oa]|grande|\d+\s?(ml|g|cm))$/;
 const baseName=s=>nrm(s).replace(SZ,'').trim();
 const pcTotal=()=>pc.reduce((s,c)=>s+(+c.kcal||0)*(+c.q||0),0);
+const fmtQ=q=>{const w=Math.floor(q),h=q-w>=0.5;return ((w?String(w):'')+(h?'½':''))||'0'};
 function swaps(over){
   const out=[];
   for(const {c,i} of pc.map((c,i)=>({c,i})).filter(x=>x.c.ref).sort((a,b)=>b.c.kcal-a.c.kcal).slice(0,3)){
@@ -774,8 +789,11 @@ function renderMine(){
   $('#mN').textContent=nf(Math.abs(left))+' kcal';
   $('#mFill').style.width=Math.min(100,used/lim*100)+'%';
   $('#mSub').textContent='Pedido: '+nf(used)+' de '+nf(lim)+' kcal';
-  $('#pcCart').innerHTML=pc.map((c,i)=>`<li><span>${esc(c.nome)}<br><span class="mut sm">${esc(c.marca||'')}${c.porcao?' · '+esc(c.porcao):''}</span></span><span class="stp"><button type="button" data-dec="${i}" aria-label="Tirar um ${esc(c.nome)}">−</button><b>${esc(nf(c.q))}</b><button type="button" data-inc="${i}" aria-label="Mais um ${esc(c.nome)}">+</button></span><span class="k">${esc(nf(c.kcal*c.q))}</span></li>`).join('');
+  $('#pcCart').innerHTML=pc.map((c,i)=>`<li><span>${esc(c.nome)}<br><span class="mut sm">${esc(c.marca||'')}${c.porcao?' · '+esc(c.porcao):''}</span></span><span class="stp"><button type="button" data-dec="${i}" aria-label="${c.q===1?'Deixar meia porção de':'Tirar um'} ${esc(c.nome)}">−</button><b>${esc(fmtQ(c.q))}</b><button type="button" data-inc="${i}" aria-label="Mais um ${esc(c.nome)}">+</button></span><span class="k">${esc(nf(c.kcal*c.q))}</span></li>`).join('');
   $('#pcEmpty').hidden=pc.length>0;
+  $('#pcHalf').hidden=!pc.some(c=>c.q===1);
+  $('#saveBox').hidden=!pc.length;
+  renderSaved();
   const sw=over?swaps(-left):[];
   $('#pcSwap').innerHTML=sw.length?'<div class="swap"><b>Para caber no limite, dá para trocar:</b>'+sw.map(s=>`<div style="margin-top:8px">${esc(s.c.nome)} por</div>`+s.cand.map(x=>`<button type="button" data-sw="${s.i}" data-to="${esc(x.r.id)}">${esc(x.r.nome)} · ${esc(nf(x.r.kcal))} kcal</button>`).join('')).join('')+'</div>':'';
   $('#pcAlc').hidden=!pc.some(c=>ALCRE.test(nrm(c.nome+' '+(c.marca||''))));
@@ -794,7 +812,19 @@ function renderRes(){
 }
 function addPc(r,q=1){const ex=pc.find(c=>c.ref===r.id);if(ex)ex.q+=q;else pc.push({ref:r.id,nome:r.nome,marca:r.marca||'',porcao:r.porcao||'',kcal:+r.kcal,q})}
 $('#pcRes').addEventListener('click',e=>{const id=e.target.closest('[data-add]')?.dataset.add;if(!id)return;const r=refs.find(x=>x.id===id);if(r){addPc(r);renderMine();renderRes()}});
-$('#pcCart').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+(t.dataset.inc??t.dataset.dec);if(!pc[i])return;pc[i].q+=t.dataset.inc!=null?1:-1;if(pc[i].q<=0)pc.splice(i,1);renderMine();renderRes()});
+$('#pcCart').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=+(t.dataset.inc??t.dataset.dec);if(!pc[i])return;const q=pc[i].q;pc[i].q=t.dataset.inc!=null?(q===0.5?1:q+1):(q===1?0.5:q-1);if(pc[i].q<=0)pc.splice(i,1);renderMine();renderRes()});
+/* pedidos salvos: ficam só neste celular */
+let saved=store.get('rl_pac_saved',[]);if(!Array.isArray(saved))saved=[];
+const curKcal=c=>{const r=refs.find(x=>x.id===c.ref);return r?+r.kcal:+c.kcal||0};
+function renderSaved(){
+  $('#svList').innerHTML=saved.length?'<div class="svd"><span class="kick">Meus pedidos salvos</span>'+saved.map((s,i)=>`<span class="svi"><button type="button" data-load="${i}">${esc(s.nome)} · ${esc(nf(s.itens.reduce((t,c)=>t+curKcal(c)*(+c.q||0),0)))} kcal</button><button type="button" class="x" data-del="${i}" aria-label="Apagar o pedido ${esc(s.nome)}">×</button></span>`).join('')+'</div>':'';
+}
+$('#svBtn').addEventListener('click',()=>{if(!pc.length)return;const nome=$('#svName').value.trim()||'Pedido '+(saved.length+1);saved=saved.filter(s=>s.nome!==nome);saved.unshift({nome,itens:pc.map(c=>({...c}))});saved=saved.slice(0,8);store.set('rl_pac_saved',saved);$('#svName').value='';$('#svMsg').textContent='Pedido salvo. Ele aparece em "Meus pedidos salvos" quando você voltar.';renderSaved()});
+$('#svList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.del!=null){const s=saved[+t.dataset.del];if(s&&confirm('Apagar o pedido "'+s.nome+'"?')){saved.splice(+t.dataset.del,1);store.set('rl_pac_saved',saved);renderSaved()}return}
+  const s=saved[+t.dataset.load];if(!s)return;
+  pc=s.itens.map(c=>{const r=refs.find(x=>x.id===c.ref);return r?{ref:r.id,nome:r.nome,marca:r.marca||'',porcao:r.porcao||'',kcal:+r.kcal,q:+c.q||1}:null}).filter(Boolean);
+  $('#svMsg').textContent='Pedido "'+s.nome+'" carregado. Ajuste se quiser.';renderMine();renderRes()});
 $('#pcSwap').addEventListener('click',e=>{const t=e.target.closest('[data-sw]');if(!t)return;const i=+t.dataset.sw,r=refs.find(x=>x.id===t.dataset.to);if(!pc[i]||!r)return;pc[i].q-=1;if(pc[i].q<=0)pc.splice(i,1);addPc(r);renderMine();renderRes()});
 $('#chips').addEventListener('click',e=>{const k=e.target.closest('[data-cat]')?.dataset.cat;if(!k)return;cat=k;renderChips();renderRes()});
 $('#pq').addEventListener('input',renderRes);$('#fit').addEventListener('change',renderRes);
@@ -804,7 +834,7 @@ const hojeTxt=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')
 function msgTxt(){
   const used=pcTotal(),left=pacLim-used,nota=$('#nota').value.trim();
   const l=['Minha refeição livre - '+hojeTxt(),'Limite combinado: '+nf(pacLim)+' kcal',''];
-  for(const c of pc)l.push('- '+nf(c.q)+'x '+c.nome+(c.marca?' ('+c.marca+')':'')+': '+nf(c.kcal*c.q)+' kcal');
+  for(const c of pc)l.push('- '+fmtQ(c.q)+'x '+c.nome+(c.marca?' ('+c.marca+')':'')+': '+nf(c.kcal*c.q)+' kcal');
   l.push('','Total: '+nf(used)+' kcal, '+(left>=0?'dentro do limite (sobraram '+nf(left)+' kcal)':'passou '+nf(-left)+' kcal do limite'));
   if(nota)l.push('','Observação: '+nota);
   return l.join('\n');
@@ -818,11 +848,34 @@ function renderSend(){
 $('#nota').addEventListener('input',renderSend);
 $('#cpBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msgTxt());$('#sMsg').textContent='Texto copiado. Cole na conversa com seu nutricionista.'}catch{$('#sMsg').textContent='Não deu para copiar aqui. Selecione o texto acima e copie.'}});
 const refs=BASE.filter(r=>r&&r.kcal>0);
+const HRE=/^#livre-(\d{2,4})(?:-w(\d{10,15}))?$/;
 function route(){
-  const m=location.hash.match(/^#livre-(\d{2,4})(?:-w(\d{10,15}))?$/);pacLim=m?Math.max(100,+m[1]):0;waNum=m&&m[2]?m[2]:'';
+  /* o app instalado abre sem o link: usa o último limite que o paciente abriu */
+  if(!HRE.test(location.hash)){const h=store.get('rl_pac_hash','');if(HRE.test(h)){try{history.replaceState(null,'',h)}catch{}}}
+  const m=(HRE.test(location.hash)?location.hash:store.get('rl_pac_hash','')).match(HRE);
+  if(m&&location.hash===m[0])store.set('rl_pac_hash',m[0]);
+  pacLim=m?Math.max(100,+m[1]):0;waNum=m&&m[2]?m[2]:'';
   $('#pac').hidden=!pacLim;$('#gate').hidden=!!pacLim;
-  if(pacLim){renderChips();renderMine();renderRes()}
+  if(pacLim){renderChips();renderMine();renderRes();showInst()}
 }
+/* instalar na tela inicial (só no site próprio, fora do claude.ai) */
+const topLevel=(()=>{try{return window.top===window}catch{return false}})();
+const canPWA=topLevel&&location.protocol==='https:'&&'serviceWorker' in navigator;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEv=null;
+function showInst(){
+  if(!canPWA||!pacLim||isStandalone()||store.get('rl_inst_x',0))return;
+  if(instEv){$('#instTxt').textContent='Use como aplicativo: fica na tela inicial do celular e abre mesmo sem internet.';$('#instBtn').hidden=false}
+  else if(isIOS){$('#instTxt').textContent='Para ter o app na tela inicial: toque em Compartilhar (o quadrado com a seta) e depois em "Adicionar à Tela de Início".';$('#instBtn').hidden=true}
+  else return;
+  $('#inst').hidden=false;
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;showInst()});
+addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true});
+$('#instBtn').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch{}instEv=null;$('#inst').hidden=true});
+$('#instX').addEventListener('click',()=>{store.set('rl_inst_x',1);$('#inst').hidden=true});
+if(canPWA)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',route);route();
 }
 </script>
